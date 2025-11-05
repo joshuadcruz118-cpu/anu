@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>For My Love — Mini Site</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --accent:#d81b60;
+      --accent-soft:#ffb7c5;
+      --bg-1:#ffd1dc;
+      --bg-2:#ffb7c5;
+      --text:#8a1c4a;
+      --card:#fff7f9;
+      --max-width:960px;
+      --radius:18px;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family: 'Montserrat',sans-serif;
+      color:var(--text);
+      background:linear-gradient(135deg,var(--bg-1),var(--bg-2));
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      padding:28px 18px;
+    }
+
+    /* Respect users who prefer reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+
+    /* Page layout */
+    .wrap{
+      width:100%;
+      max-width:var(--max-width);
+      position:relative;
+    }
+
+    /* Password modal */
+    .modal{
+      position:fixed;inset:0;
+      display:flex;align-items:center;justify-content:center;
+      background:rgba(255,182,193,0.94);
+      z-index:60;
+      padding:24px;
+    }
+    .modal-card{
+      width:100%;max-width:420px;
+      background:white;border-radius:20px;padding:26px;
+      box-shadow:0 12px 40px rgba(0,0,0,0.12);
+      text-align:center;
+      animation:cardIn .6s ease;
+    }
+    .modal-card h2{
+      font-family:'Dancing Script',cursive;
+      font-size:30px;color:var(--accent);margin-bottom:12px;
+    }
+    .pw{
+      width:100%;padding:12px;border-radius:10px;border:2px solid var(--accent-soft);
+      text-align:center;font-size:16px;margin-bottom:12px;outline:none;
+    }
+    .btn{
+      background:var(--accent);color:white;padding:10px 18px;border-radius:10px;border:0;
+      font-weight:600;cursor:pointer;
+    }
+    .btn:active{transform:translateY(1px)}
+
+    @keyframes cardIn{
+      from{opacity:0;transform:scale(.96)}
+      to{opacity:1;transform:scale(1)}
+    }
+
+    /* Welcome splash */
+    .welcome{
+      position:fixed;inset:0;background:linear-gradient(135deg,var(--bg-1),var(--bg-2));
+      display:flex;align-items:center;justify-content:center;z-index:55;
+      text-align:center;padding:20px;
+    }
+    .welcome h1{
+      font-family:'Dancing Script',cursive;font-size:48px;color:var(--accent);
+      text-shadow:2px 2px 6px rgba(0,0,0,.08);animation:float 3s ease-in-out infinite;
+    }
+
+    @keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}
+
+    /* Main container */
+    .main{
+      background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,245,247,0.9));
+      border-radius:var(--radius);padding:22px;
+      box-shadow:0 16px 50px rgba(0,0,0,0.12);
+      display:flex;flex-direction:column;gap:18px;
+    }
+
+    .tabs{
+      display:flex;gap:10px;flex-wrap:wrap;justify-content:center;
+    }
+    .tab{
+      background:rgba(255,255,255,0.8);border-radius:999px;padding:10px 16px;border:0;
+      cursor:pointer;font-weight:600;color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,0.06);
+      display:inline-flex;align-items:center;gap:8px;
+    }
+    .tab.active{background:white;box-shadow:0 10px 26px rgba(0,0,0,0.12)}
+
+    .content{
+      background:white;border-radius:14px;padding:20px;min-height:360px;position:relative;overflow:hidden;
+    }
+
+    /* Love letter card */
+    .letter{
+      background:var(--card);border:2px dashed var(--accent-soft);padding:18px;border-radius:12px;cursor:pointer;
+      transition:all .25s ease;
+    }
+    .letter .title{font-family:'Dancing Script',cursive;font-size:26px;color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+    .letter .body{max-height:0;overflow:hidden;transition:max-height .5s ease;margin-top:12px}
+    .letter.expanded .body{max-height:700px}
+
+    /* Music / notes */
+    .song,.note{background:#fff4f6;padding:12px;border-radius:10px;margin-bottom:10px}
+    .song .meta{display:flex;gap:10px;align-items:center}
+
+    /* Gallery */
+    .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+    .gallery img{width:100%;height:140px;object-fit:cover;border-radius:10px;display:block;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+
+    /* floating decorative */
+    .decor{position:absolute;pointer-events:none;opacity:.18;font-size:32px}
+    .decor.small{font-size:20px;opacity:.12}
+
+    .hint-note{margin-top:8px;color:#6b1638;background:#fff0f3;padding:8px;border-radius:8px;display:none}
+
+    /* responsive */
+    @media (max-width:720px){
+      .welcome h1{font-size:36px}
+      .gallery img{height:120px}
+      .content{min-height:320px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+
+    <!-- Password modal -->
+    <div class="modal" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+      <div class="modal-card" role="document">
+        <h2 id="pwTitle">Enter the secret code</h2>
+        <input id="pw" class="pw" type="password" inputmode="text" autocomplete="off" placeholder="my special word for you..." aria-label="Secret code">
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:8px">
+          <button type="button" class="btn" id="pwEnter">Enter</button>
+          <button type="button" class="btn" id="pwHint" style="background:var(--accent-soft);color:var(--accent)">Hint</button>
+        </div>
+        <div id="hint" class="hint-note" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Welcome splash (hidden after password) -->
+    <div class="welcome" id="welcome" style="display:none">
+      <h1 id="welcomeMsg">Welcome my love, enjoy your stay</h1>
+    </div>
+
+    <!-- Main content -->
+    <main class="main" id="main" aria-live="polite" style="display:none">
+      <nav class="tabs" role="tablist" aria-label="Main tabs">
+        <button type="button" class="tab active" data-tab="letter" role="tab" aria-selected="true">❤️ Love Letter</button>
+        <button type="button" class="tab" data-tab="music" role="tab">🎵 Music</button>
+        <button type="button" class="tab" data-tab="notes" role="tab">📝 Notes</button>
+        <button type="button" class="tab" data-tab="gallery" role="tab">🌷 Gallery</button>
+      </nav>
+
+      <section class="content" id="content">
+        <!-- Letter -->
+        <article id="letter" class="pane" role="tabpanel">
+          <div class="letter" id="loveLetter" tabindex="0">
+            <div class="title">
+              <span>A Letter For You</span>
+              <small style="color:#b33">👇 Click to open</small>
+            </div>
+            <div class="body" id="letterBody" aria-hidden="true">
+              <p style="margin-top:10px">My love,</p>
+              <p>Every day with you feels like a beautiful dream that I never want to wake up from. Your smile brightens my darkest days, and your laughter is my favorite melody.</p>
+              <p>I cherish every moment we spend together, from our silly inside jokes to our deep conversations under the stars. You've shown me what true happiness feels like, and I'm forever grateful to have you in my life.</p>
+              <p>No matter where life takes us, always remember that my heart belongs to you.</p>
+              <p>Forever yours,</p>
+              <p>Me</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Music -->
+        <article id="music" class="pane" role="tabpanel" style="display:none">
+          <h2 style="font-family:'Dancing Script',cursive;color:var(--accent)">Songs that remind me of you</h2>
+          <div style="margin-top:12px">
+            <div class="song">
+              <div class="meta">
+                <div>🎵</div>
+                <div>
+                  <div style="font-weight:700">Hiwaga</div>
+                  <div style="font-size:13px;color:#666">by Tatin DC</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="song">
+              <div class="meta">
+                <div>🎵</div>
+                <div>
+                  <div style="font-weight:700">Wish</div>
+                  <div style="font-size:13px;color:#666">by 16</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Background music control -->
+            <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+              <button type="button" class="btn" id="musicToggle">Play background music</button>
+              <small style="color:#666">Autoplay might be blocked by the browser — use the button.</small>
+            </div>
+            <audio id="bgAudio" loop src="" aria-hidden="true"></audio>
+          </div>
+        </article>
+
+        <!-- Notes -->
+        <article id="notes" class="pane" role="tabpanel" style="display:none">
+          <h2 style="font-family:'Dancing Script',cursive;color:var(--accent)">Some reminders</h2>
+          <div style="margin-top:12px">
+            <div class="note">Take care always</div>
+            <div class="note">Eat on time</div>
+            <div class="note">You're mine... always</div>
+          </div>
+        </article>
+
+        <!-- Gallery -->
+        <article id="gallery" class="pane" role="tabpanel" style="display:none">
+          <h2 style="font-family:'Dancing Script',cursive;color:var(--accent)">Flowers for you</h2>
+          <div class="gallery" style="margin-top:12px">
+            <!-- Replace these URLs with your own images -->
+            <img loading="lazy" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/1eaad721-3375-4d97-a5fa-cbf8a87d60b8.png" alt="Bouquet of delicate pink roses">
+            <img loading="lazy" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/73632299-5dde-4ded-805a-88a7dcb4b5e4.png" alt="Pink tulips in a vase">
+            <img loading="lazy" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e9890063-b481-46f6-97a1-9fc753211e19.png" alt="Pink peony flowers">
+            <img loading="lazy" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/4bc3dffd-4971-4223-b7e4-3699d2b97bbe.png" alt="Cherry blossoms">
+            <img loading="lazy" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/d0daff3c-1751-492b-9b74-de28ac48d384.png" alt="Light pink carnations">
+            <img loading="lazy" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/51f3ca74-2471-403f-bb99-751536acd7d9.png" alt="Vibrant pink azaleas">
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Decorative floating icons (purely visual) -->
+    <div class="decor" style="left:6%;top:6%;position:fixed">❤️</div>
+    <div class="decor small" style="right:10%;top:18%;position:fixed">🧸</div>
+    <div class="decor" style="left:18%;bottom:18%;position:fixed">❤️</div>
+
+  </div>
+
+  <script>
+    /* --------------- Configuration --------------- */
+    // Note: This client-side "secret" is convenience-only and not secure. For true protection validate on a server.
+    const SECRET = 'chand'; // case-insensitive
+
+    // Optional: set a background music URL (mp3/ogg). Leave empty to disable.
+    const BACKGROUND_MUSIC_URL = '';
+
+    /* --------------- DOM references --------------- */
+    const pwModal = document.getElementById('passwordModal');
+    const pwInput = document.getElementById('pw');
+    const pwEnter = document.getElementById('pwEnter');
+    const pwHint = document.getElementById('pwHint');
+    const hintEl = document.getElementById('hint');
+    const welcome = document.getElementById('welcome');
+    const welcomeMsg = document.getElementById('welcomeMsg');
+    const main = document.getElementById('main');
+    const tabs = document.querySelectorAll('.tab');
+    const panes = document.querySelectorAll('.pane');
+
+    const loveLetter = document.getElementById('loveLetter');
+    const letterBody = document.getElementById('letterBody');
+
+    const musicToggle = document.getElementById('musicToggle');
+    const bgAudio = document.getElementById('bgAudio');
+
+    const LOCAL_KEY = 'anu_unlocked_v1';
+
+    /* --------------- Utility: focusable elements inside element --------------- */
+    function getFocusable(container){
+      if (!container) return [];
+      return Array.from(container.querySelectorAll('a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'))
+        .filter(el => el.offsetParent !== null);
+    }
+
+    /* --------------- Modal focus trap --------------- */
+    let modalOpen = true;
+    function trapFocus(modal){
+      function handleKey(e){
+        if (e.key !== 'Tab') return;
+        const focusable = getFocusable(modal);
+        if (focusable.length === 0) { e.preventDefault(); return; }
+        const first = focusable[0];
+        const last = focusable[focusable.length-1];
+        if (e.shiftKey){
+          if (document.activeElement === first){
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last){
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+      modal.addEventListener('keydown', handleKey);
+      return () => modal.removeEventListener('keydown', handleKey);
+    }
+
+    let removeTrap = null;
+
+    function showMainAfterPassword(){
+      // hide modal -> show welcome -> show main
+      modalOpen = false;
+      if (removeTrap) removeTrap();
+      pwModal.style.display = 'none';
+      pwModal.setAttribute('aria-hidden','true');
+      main.removeAttribute('aria-hidden');
+
+      // persist unlocked state
+      try { localStorage.setItem(LOCAL_KEY, '1'); } catch(e) {}
+
+      welcome.style.display = 'flex';
+
+      // welcome visible for 2.4s then fade
+      setTimeout(() => {
+        welcome.style.opacity = 0;
+        setTimeout(() => {
+          welcome.style.display = 'none';
+          main.style.display = 'block';
+          // focus first tab for keyboard users
+          const firstTab = document.querySelector('.tab');
+          if (firstTab) firstTab.focus();
+        }, 700);
+      }, 1800);
+    }
+
+    function openModal(){
+      modalOpen = true;
+      pwModal.style.display = 'flex';
+      pwModal.removeAttribute('aria-hidden');
+      main.setAttribute('aria-hidden','true');
+      // focus input and start trap
+      pwInput.focus();
+      removeTrap = trapFocus(pwModal);
+    }
+
+    /* --------------- Initialize: check localStorage --------------- */
+    window.addEventListener('load', () => {
+      const unlocked = (function(){ try { return localStorage.getItem(LOCAL_KEY) === '1'; } catch(e){ return false; }})();
+      if (unlocked) {
+        showMainAfterPassword();
+      } else {
+        openModal();
+      }
+    });
+
+    /* --------------- Password logic --------------- */
+    function giveFeedback(){
+      pwInput.value = '';
+      pwInput.placeholder = 'Try again, my love...';
+      pwInput.style.borderColor = '#ff4d4d';
+      setTimeout(() => {
+        pwInput.style.borderColor = '';
+        pwInput.placeholder = 'Our special word...';
+        pwInput.focus();
+      }, 1400);
+    }
+
+    pwEnter.addEventListener('click', () => {
+      const val = (pwInput.value || '').trim().toLowerCase();
+      if (val === SECRET.toLowerCase()) {
+        // success
+        showMainAfterPassword();
+      } else {
+        giveFeedback();
+      }
+    });
+
+    pwInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') pwEnter.click();
+    });
+
+    pwHint.addEventListener('click', () => {
+      // show an inline hint for screen reader + visual users
+      hintEl.textContent = 'Hint: a sweet pet-name 😊';
+      hintEl.style.display = 'block';
+      setTimeout(() => { hintEl.style.display = 'none'; }, 3500);
+    });
+
+    /* --------------- Tabs --------------- */
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+
+        // active classes
+        tabs.forEach(t => {
+          t.classList.toggle('active', t === btn);
+          t.setAttribute('aria-selected', t === btn ? 'true' : 'false');
+        });
+
+        // show selected pane
+        panes.forEach(p => {
+          if (p.id === target) {
+            p.style.display = '';
+          } else {
+            p.style.display = 'none';
+          }
+        });
+      });
+
+      // make tabs keyboard-friendly (left/right)
+      btn.addEventListener('keydown', (e) => {
+        const key = e.key;
+        if (key === 'ArrowRight' || key === 'ArrowLeft'){ 
+          e.preventDefault();
+          const arr = Array.from(tabs);
+          const i = arr.indexOf(btn);
+          const delta = key === 'ArrowRight' ? 1 : -1;
+          const next = arr[(i + delta + arr.length) % arr.length];
+          next.focus();
+        }
+      });
+    });
+
+    /* --------------- Love letter expand --------------- */
+    loveLetter.addEventListener('click', () => {
+      const expanded = loveLetter.classList.toggle('expanded');
+      letterBody.setAttribute('aria-hidden', String(!expanded));
+    });
+
+    loveLetter.addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); loveLetter.click(); }
+    });
+
+    /* --------------- Background music --------------- */
+    if (BACKGROUND_MUSIC_URL) {
+      bgAudio.src = BACKGROUND_MUSIC_URL;
+    } else {
+      // hide button if no music set
+      musicToggle.style.display = 'none';
+    }
+
+    musicToggle.addEventListener('click', () => {
+      if (!bgAudio.src) return;
+      if (bgAudio.paused) {
+        bgAudio.play().catch(() => {
+          // use inline message instead of alert
+          hintEl.textContent = 'Playback blocked — interact with the page to allow audio.';
+          hintEl.style.display = 'block';
+          setTimeout(()=>{ hintEl.style.display = 'none'; }, 3000);
+        });
+        musicToggle.textContent = 'Pause background music';
+      } else {
+        bgAudio.pause();
+        musicToggle.textContent = 'Play background music';
+      }
+    });
+
+    /* --------------- small floating decoration generator --------------- */
+    (function addFloating(){
+      const body = document.body;
+      for (let i=0;i<12;i++){ 
+        const d = document.createElement('div');
+        d.textContent = Math.random() > .7 ? '🧸' : '❤️';
+        d.style.position = 'fixed';
+        d.style.left = (Math.random()*90|0) + '%';
+        d.style.top = (Math.random()*90|0) + '%';
+        d.style.fontSize = (12 + Math.random()*36|0) + 'px';
+        d.style.opacity = (0.08 + Math.random()*0.18).toFixed(2);
+        d.style.pointerEvents = 'none';
+        body.appendChild(d);
+        // subtle float animation
+        const dur = 4000 + Math.random()*8000;
+        d.animate([{transform:'translateY(0)'},{transform:'translateY(-10px)'},{transform:'translateY(0)'}],{duration:dur,iterations:Infinity,easing:'ease-in-out'});
+      }
+    })();
+
+    /* --------------- Accessibility: focus trap for modal (initialized earlier) --------------- */
+    // Keep it simple: focus pw input on load handled by openModal
+
+  </script>
+</body>
+</html>
